@@ -1,19 +1,15 @@
+
 {
   "name": "rescuelink",
   "version": "1.0.0",
   "description": "Real-Time Emergency Dispatch and Escalation System",
   "main": "src/server.js",
-  "directories": {
-    "test": "tests"
-  },
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
-    "test": "jest"
+    "test": "jest",
+    "seed": "node src/db/seed.js"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
   "dependencies": {
     "bcrypt": "^6.0.0",
     "better-sqlite3": "^13.2.0",
