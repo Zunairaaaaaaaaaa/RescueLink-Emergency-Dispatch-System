@@ -31,7 +31,7 @@ describe('Incidents API', () => {
       expect(res.status).toBe(201);
       expect(res.body.incident).toMatchObject({
         id: 1, state: 'Reported', type: 'Road Accident', severity: 4, initialSeverity: 4,
-        node: 6, nodeName: 'F', escalationCount: 0, createdAt: '2026-12-01T10:00:00.000Z',
+        node: 6, nodeName: 'F · F-8 Markaz', escalationCount: 0, createdAt: '2026-12-01T10:00:00.000Z',
         requirements: [
           { requiredType: 'Ambulance', pending: true },
           { requiredType: 'Police Vehicle', pending: true },
@@ -64,7 +64,7 @@ describe('Incidents API', () => {
       for (let i = 0; i < 5; i += 1) expect((await submit()).status).toBe(201);
       const limited = await submit();
       expect(limited.status).toBe(429);
-      expect(limited.body.error).toContain('at most 5 reports');
+      expect(limited.body.error).toContain('at most 5 every 10 minutes');
 
       clock += 10 * 60_000 + 1;
       expect((await submit()).status).toBe(201);
@@ -116,7 +116,7 @@ describe('Incidents API', () => {
     it('lets a crew see only incidents their unit is assigned to', async () => {
       await submit({ ...report, type: 'Medical' });
       await submit({ ...report, type: 'Medical' });
-      await container.services.dispatch.dispatch(1, 'Ambulance');
+      container.services.dispatch.dispatchIncident(1);
       const crew = await bearer(app, 'amb-1@demo.test');
       expect((await request(app).get('/api/incidents/1').set('Authorization', crew)).status).toBe(200);
       expect((await request(app).get('/api/incidents/2').set('Authorization', crew)).status).toBe(404);
@@ -151,7 +151,7 @@ describe('Incidents API', () => {
 
     it('stops a citizen cancelling once a unit is assigned', async () => {
       await submit({ ...report, type: 'Medical' });
-      await container.services.dispatch.dispatch(1, 'Ambulance');
+      container.services.dispatch.dispatchIncident(1);
       const res = await cancel(1, citizen);
       expect(res.status).toBe(409);
       expect(res.body.error).toContain('contact the dispatcher');
@@ -159,13 +159,13 @@ describe('Incidents API', () => {
 
     it('lets a dispatcher cancel an assigned incident and frees the unit', async () => {
       await submit({ ...report, type: 'Medical' });
-      const { unitId } = await container.services.dispatch.dispatch(1, 'Ambulance');
+      const [{ unitId }] = container.services.dispatch.dispatchIncident(1).assigned;
       const res = await cancel(1, dispatcher);
       expect(res.status).toBe(200);
       expect(res.body.incident.assignments[0].state).toBe('Cancelled');
       expect(container.repositories.units.findById(unitId).status).toBe('Available');
       const types = container.repositories.events.findByIncident(1).map((e) => e.eventType);
-      expect(types).toEqual(['INCIDENT_CREATED', 'ASSIGNMENT_CANCELLED', 'STATE_CHANGED']);
+      expect(types).toEqual(['INCIDENT_CREATED', 'UNIT_ASSIGNED', 'STATE_CHANGED', 'ASSIGNMENT_CANCELLED', 'STATE_CHANGED']);
     });
 
     it('rejects cancelling a final incident and keeps its state', async () => {

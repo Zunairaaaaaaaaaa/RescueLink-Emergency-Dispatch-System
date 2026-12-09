@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RescueLink – Analytics</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="wide viz">
+    <div class="row" style="align-items:center">
+      <h1 style="flex:2 1 auto;margin:0">Operations analytics <span class="live" id="live"></span></h1>
+      <label for="days" style="flex:0 0 auto;margin:0">Response-time window</label>
+      <select id="days" style="flex:0 0 140px">
+        <option value="1">Last 24 hours</option>
+        <option value="7" selected>Last 7 days</option>
+        <option value="30">Last 30 days</option>
+      </select>
+    </div>
+
+    <section class="tiles" id="tiles"></section>
+
+    <section class="charts">
+      <div class="card"><h2>Incidents by type</h2><div id="by-type"></div></div>
+      <div class="card"><h2>Incidents by status</h2><div id="by-state"></div></div>
+      <div class="card"><h2>Reports per hour</h2><p class="chart-sub">Last 24 hours</p><div id="per-hour"></div></div>
+      <div class="card"><h2>Reported severity</h2><div id="by-severity"></div></div>
+      <div class="card"><h2>Unit availability</h2><div id="units"></div></div>
+      <div class="card"><h2>Hospital bed occupancy</h2><div id="hospitals"></div></div>
+      <div class="card"><h2>Unit workload</h2><p class="chart-sub">Completed jobs</p><div id="workload"></div></div>
+      <div class="card"><h2>Busiest locations</h2><div id="locations"></div></div>
+    </section>
+  </main>
+  <div id="tooltip" role="tooltip"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/analytics.js"></script>
+</body>
+</html>

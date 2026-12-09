@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RescueLink – Administration</title>
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="wide">
+    <div class="tabs" role="tablist" id="tabs">
+      <button data-tab="users" class="active">Users</button>
+      <button data-tab="units">Units</button>
+      <button data-tab="hospitals">Hospitals</button>
+      <button data-tab="map">City map</button>
+      <button data-tab="audit">Audit log</button>
+    </div>
+    <div id="message" class="banner hidden" role="status"></div>
+
+    <!-- Users, units and hospitals share one layout -->
+    <section id="crud" class="page two" style="padding:0;max-width:none">
+      <div class="card">
+        <h2 id="list-title"></h2>
+        <div style="overflow-x:auto"><table class="data" id="list"></table></div>
+      </div>
+      <div class="card">
+        <h2 id="form-title"></h2>
+        <form id="form" novalidate></form>
+      </div>
+    </section>
+
+    <section id="map-tab" class="hidden">
+      <div class="page two" style="padding:0;max-width:none">
+        <div class="card">
+          <h2>City graph</h2>
+          <p class="chart-sub">Click empty map space to place a new location. Click two locations to draw a road between them. Click a road to edit it.</p>
+          <div id="map" style="height:520px"></div>
+        </div>
+        <div>
+          <div class="card">
+            <h2 id="node-form-title">New location</h2>
+            <form id="node-form" novalidate>
+              <input type="hidden" id="node-id">
+              <label for="node-name">Name</label><input id="node-name">
+              <div class="field-error" data-for="name"></div>
+              <div class="row">
+                <div><label for="node-lat">Latitude</label><input id="node-lat" type="number" step="0.0001"></div>
+                <div><label for="node-lng">Longitude</label><input id="node-lng" type="number" step="0.0001"></div>
+              </div>
+              <div class="field-error" data-for="latitude"></div><div class="field-error" data-for="longitude"></div>
+              <div class="row" style="margin-top:.8rem">
+                <button class="primary" type="submit" id="node-save">Add location</button>
+                <button type="button" id="node-toggle" class="hidden"></button>
+                <button type="button" id="node-clear">Clear</button>
+              </div>
+            </form>
+          </div>
+          <div class="card" style="margin-top:1rem">
+            <h2 id="road-form-title">New road</h2>
+            <form id="road-form" novalidate>
+              <input type="hidden" id="road-id">
+              <div class="row">
+                <div><label for="road-from">From</label><select id="road-from"></select></div>
+                <div><label for="road-to">To</label><select id="road-to"></select></div>
+              </div>
+              <div class="field-error" data-for="toNode"></div>
+              <label for="road-seconds">Travel time (seconds, 1–3600)</label><input id="road-seconds" type="number" min="1" max="3600">
+              <div class="field-error" data-for="travelSeconds"></div>
+              <div class="row" style="margin-top:.8rem">
+                <button class="primary" type="submit" id="road-save">Add road</button>
+                <button type="button" id="road-toggle" class="hidden"></button>
+                <button type="button" id="road-clear">Clear</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="audit-tab" class="card hidden">
+      <h2>Audit log</h2>
+      <form id="audit-filters" class="row" style="align-items:flex-end">
+        <div><label for="f-type">Event type</label><select id="f-type"><option value="">All</option></select></div>
+        <div><label for="f-incident">Incident #</label><input id="f-incident" type="number" min="1"></div>
+        <div><label for="f-actor">Actor contains</label><input id="f-actor"></div>
+        <div><label for="f-from">From</label><input id="f-from" type="datetime-local"></div>
+        <div><label for="f-to">To</label><input id="f-to" type="datetime-local"></div>
+        <div style="flex:0 0 auto" class="row"><button class="primary" type="submit">Apply</button>
+          <button type="button" id="export">Export CSV</button></div>
+      </form>
+      <p class="chart-sub" id="audit-count" style="margin-top:.8rem"></p>
+      <div style="overflow-x:auto"><table class="data" id="audit"></table></div>
+    </section>
+  </main>
+
+  <script src="/vendor/leaflet/leaflet.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/cityMap.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>

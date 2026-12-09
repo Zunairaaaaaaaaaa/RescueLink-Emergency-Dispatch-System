@@ -72,16 +72,26 @@ CREATE TABLE IF NOT EXISTS incidents (
       'Reported','Assigned','En route',
       'On scene','Resolved','Cancelled'
     )),
-  reporterId INTEGER NOT NULL REFERENCES users(id),
+  -- Signed-in citizen, or NULL for a guest report (no login in an emergency).
+  reporterId INTEGER REFERENCES users(id),
+  guestName TEXT,
+  guestPhone TEXT,
+  -- SHA-256 of the guest's private tracking code; the code itself is never stored.
+  trackingCodeHash TEXT UNIQUE,
+  -- Used only to rate-limit guest reports.
+  reporterIp TEXT,
   escalationCount INTEGER NOT NULL DEFAULT 0,
   -- When the current escalation timer expires (NULL = no timer running).
   deadlineAt TEXT,
   hospitalId INTEGER REFERENCES hospitals(id),
   createdAt TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
-  updatedAt TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  updatedAt TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  -- Every report has an account or a callback number
+  CHECK (reporterId IS NOT NULL OR guestPhone IS NOT NULL)
 );
 
 CREATE INDEX IF NOT EXISTS incidentsByState ON incidents(state);
+CREATE INDEX IF NOT EXISTS incidentsByIp ON incidents(reporterIp, createdAt);
 CREATE INDEX IF NOT EXISTS incidentsByReporter ON incidents(reporterId, createdAt);
 
 -- One row per unit type an incident needs (Appendix C, FR-5).

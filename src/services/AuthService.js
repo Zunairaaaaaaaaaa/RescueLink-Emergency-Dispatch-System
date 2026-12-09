@@ -44,8 +44,15 @@ class AuthService {
     return this.users.create({ name, email, passwordHash, role: 'Citizen' });
   }
 
+  // `role` is optional: the sign-in page sends the portal the user chose, and a
+  // login through the wrong portal is refused (for example a Citizen account
+  // using "Sign in as Admin").
   async authenticateUser(body) {
-    const { email } = validate(body).email('email').string('password', { label: 'Password', max: 200 }).result();
+    const { email, role } = validate(body)
+      .email('email')
+      .string('password', { label: 'Password', max: 200 })
+      .oneOf('role', ROLES, { optional: true, label: 'Sign-in option' })
+      .result();
     const user = this.users.findByEmailWithSecrets(email);
 
     // Same message for unknown email and wrong password (UC-1 A3).
@@ -72,6 +79,11 @@ class AuthService {
     }
 
     this.users.clearFailedLogins(user.id);
+    // Checked only after the password is verified, so it reveals nothing to
+    // someone who does not know the password, and is not a failed attempt.
+    if (role && role !== user.role) {
+      throw AppError.forbidden(`This is not ${role === 'Admin' || role === 'Unit Crew' ? 'an' : 'a'} ${role} account. Choose the "${user.role}" sign-in option instead.`);
+    }
     const publicUser = this.users.findById(user.id);
     return { token: this.issueToken(publicUser), user: publicUser };
   }

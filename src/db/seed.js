@@ -3,20 +3,35 @@ const bcrypt = require('bcrypt');
 const config = require('../config');
 const { openDatabase } = require('./database');
 
-// Grid position [x, y] of each node; converted to latitude/longitude below.
-// Nodes 1-6 are A-F, the Appendix D verification graph.
+// Demo locations placed at approximate real Islamabad positions so the live
+// map can sit on real street tiles. Routing still uses only this fixed graph
+// (SRS C-5). Nodes 1-6 are A-F, the Appendix D verification graph.
 const NODES = [
-  ['A', 0, 1], ['B', 1, 0], ['C', 1, 2], ['D', 2, 1], ['E', 3, 2], ['F', 3, 0],
-  ['North Gate', 4, 0], ['Market Square', 5, 0], ['Central Station', 6, 0],
-  ['East Bridge', 7, 0], ['Old Town', 4, 1], ['Civic Center', 5, 1],
-  ['Hill Park', 6, 1], ['Riverside', 7, 1], ['University', 4, 2],
-  ['Garden Colony', 5, 2], ['Industrial Zone', 6, 2], ['Harbor Road', 7, 2],
-  ['South Terminal', 4, 3], ['Lake View', 7, 3],
+  ['A · G-11 Markaz', 33.6685, 72.9960],
+  ['B · F-10 Markaz', 33.6950, 73.0125],
+  ['C · H-11 Bahria University', 33.6540, 73.0150],
+  ['D · G-9 Markaz', 33.6870, 73.0320],
+  ['E · H-9 Itwar Bazaar', 33.6655, 73.0505],
+  ['F · F-8 Markaz', 33.7095, 73.0380],
+  ['F-7 Jinnah Super', 33.7208, 73.0565],
+  ['F-6 Super Market', 33.7297, 73.0752],
+  ['Diplomatic Enclave', 33.7225, 73.1010],
+  ['Bari Imam', 33.7425, 73.1160],
+  ['G-7 Sitara Market', 33.6960, 73.0690],
+  ['G-6 Aabpara', 33.7060, 73.0880],
+  ['Serena Chowk', 33.7110, 73.1000],
+  ['Rawal Lake View', 33.7000, 73.1230],
+  ['I-8 Markaz', 33.6670, 73.0780],
+  ['Faizabad Interchange', 33.6620, 73.0840],
+  ['Chak Shahzad', 33.6720, 73.1150],
+  ['Park Road', 33.6830, 73.1380],
+  ['I-10 Markaz', 33.6460, 73.0440],
+  ['Koral Chowk', 33.6500, 73.1300],
 ];
 
 const ROADS = [
   [1, 2, 4], [1, 3, 2], [2, 3, 1], [2, 4, 5], [3, 4, 8], [3, 5, 10], [4, 5, 2], [4, 6, 6], [5, 6, 3],
-  // F-North Gate is the only link to A-F, so Appendix D results stay the same
+  // F-8 Markaz to F-7 is the only link to A-F, so Appendix D results stay the same
   [6, 7, 5], [7, 8, 4], [8, 9, 6], [9, 10, 3], [7, 11, 7], [8, 12, 5], [9, 13, 4], [10, 14, 6],
   [11, 12, 3], [12, 13, 5], [13, 14, 4], [11, 15, 6], [12, 16, 4], [13, 17, 5], [14, 18, 3],
   [15, 16, 5], [16, 17, 3], [17, 18, 6], [15, 19, 4], [18, 20, 5], [19, 20, 8],
@@ -41,9 +56,7 @@ function seed(db, password) {
   };
 
   db.transaction(() => {
-    NODES.forEach(([name, x, y], i) => insert('nodes', {
-      id: i + 1, name, latitude: 33.72 - y * 0.009, longitude: 73.02 + x * 0.011,
-    }));
+    NODES.forEach(([name, latitude, longitude], i) => insert('nodes', { id: i + 1, name, latitude, longitude }));
     ROADS.forEach(([fromNode, toNode, travelSeconds]) =>
       insert('roads', { fromNode, toNode, travelSeconds }));
 

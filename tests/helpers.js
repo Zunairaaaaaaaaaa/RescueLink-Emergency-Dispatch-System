@@ -9,10 +9,10 @@ const PASSWORD = 'test-password1';
 // Fast bcrypt and a fixed secret keep tests quick and deterministic.
 const testConfig = { ...baseConfig, bcryptRounds: 4, jwtSecret: 'test-secret' };
 
-function buildTestApp({ now } = {}) {
+function buildTestApp({ now, autoDispatch = false } = {}) {
   const db = openDatabase(':memory:');
   seed(db, PASSWORD);
-  const container = createContainer({ db, config: testConfig, now });
+  const container = createContainer({ db, config: testConfig, now, autoDispatch });
   return { db, container, app: createApp(container) };
 }
 

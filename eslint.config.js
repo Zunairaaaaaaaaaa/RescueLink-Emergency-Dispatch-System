@@ -12,7 +12,7 @@ module.exports = [
       globals: { ...globals.node, ...globals.jest },
     },
     rules: {
-      'no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+      'no-unused-vars': ['error', { argsIgnorePattern: '^_', ignoreRestSiblings: true }],
     },
   },
   {
@@ -20,7 +20,7 @@ module.exports = [
     languageOptions: {
       ecmaVersion: 2023,
       sourceType: 'script',
-      globals: { ...globals.browser, L: 'readonly', io: 'readonly' },
+      globals: { ...globals.browser, L: 'readonly', io: 'readonly', Api: 'readonly', CityMap: 'readonly', ReportForm: 'readonly', GuestReports: 'readonly' },
     },
   },
 ];

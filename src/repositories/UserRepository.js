@@ -1,3 +1,5 @@
+const { updateColumns } = require('./sqlHelpers');
+
 // Only repositories touch the database (C-3, NFR-13). Queries are parameterized (NFR-8).
 const PUBLIC_COLUMNS = 'id, name, email, role, unitId, enabled, createdAt';
 
@@ -29,6 +31,10 @@ class UserRepository {
       VALUES (?, ?, ?, ?, ?)
     `).run(name, email, passwordHash, role, unitId);
     return this.findById(Number(result.lastInsertRowid));
+  }
+
+  update(id, fields) {
+    return updateColumns(this.db, 'users', id, fields, ['name', 'email', 'role', 'unitId', 'enabled', 'passwordHash']);
   }
 
   recordFailedLogin(id, failedAttempts, lockedUntil) {

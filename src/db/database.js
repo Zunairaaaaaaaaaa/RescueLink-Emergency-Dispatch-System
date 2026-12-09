@@ -3,7 +3,7 @@ const path = require('path');
 const Database = require('better-sqlite3');
 
 // Bump when schema.sql changes in a way old database files cannot pick up.
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
 
 function openDatabase(file) {
   if (file !== ':memory:') {

@@ -35,6 +35,33 @@ describe('Auth API', () => {
     expect(me.body.user).toMatchObject({ email: 'admin@demo.test', role: 'Admin' });
   });
 
+  it('accepts a login through the matching sign-in option', async () => {
+    const res = await request(app).post('/api/auth/login')
+      .send({ email: 'admin@demo.test', password: PASSWORD, role: 'Admin' });
+    expect(res.status).toBe(200);
+  });
+
+  it('refuses a login through another role\'s sign-in option', async () => {
+    const res = await request(app).post('/api/auth/login')
+      .send({ email: 'citizen@demo.test', password: PASSWORD, role: 'Admin' });
+    expect(res.status).toBe(403);
+    expect(res.body.error).toBe('This is not an Admin account. Choose the "Citizen" sign-in option instead.');
+    expect(res.body.token).toBeUndefined();
+  });
+
+  it('does not reveal the role check to someone with a wrong password', async () => {
+    const res = await request(app).post('/api/auth/login')
+      .send({ email: 'citizen@demo.test', password: 'wrong-pass1', role: 'Admin' });
+    expect(res.status).toBe(401);
+    expect(res.body.error).toBe('Invalid email or password');
+  });
+
+  it('rejects an unknown sign-in option', async () => {
+    const res = await request(app).post('/api/auth/login')
+      .send({ email: 'admin@demo.test', password: PASSWORD, role: 'Superuser' });
+    expect(res.status).toBe(400);
+  });
+
   it('crew login carries the unit id', async () => {
     const login = await request(app).post('/api/auth/login')
       .send({ email: 'amb-1@demo.test', password: PASSWORD });

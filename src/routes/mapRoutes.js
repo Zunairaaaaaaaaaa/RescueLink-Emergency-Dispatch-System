@@ -12,8 +12,9 @@ function mapRoutes({ repositories, requireAuth }) {
     res.json({ nodes: repositories.nodes.findAll({ enabledOnly }) });
   });
 
+  // Admins also see disabled roads so they can re-enable them.
   router.get('/roads', requireAuth, (req, res) => {
-    res.json({ roads: repositories.roads.findEnabled() });
+    res.json({ roads: req.user.role === 'Admin' ? repositories.roads.findAll() : repositories.roads.findEnabled() });
   });
 
   return router;

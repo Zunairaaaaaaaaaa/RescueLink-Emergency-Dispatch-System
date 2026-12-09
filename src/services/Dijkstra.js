@@ -38,6 +38,12 @@ class Dijkstra {
     });
   }
 
+  // Travel time of the fastest direct road between two adjacent nodes.
+  edgeSeconds(from, to) {
+    const edges = (this.graph.get(from) || []).filter((edge) => edge.node === to);
+    return edges.length ? Math.min(...edges.map((edge) => edge.seconds)) : null;
+  }
+
   shortestPath(start, destination) {
     if (
       !Number.isInteger(start) ||

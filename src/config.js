@@ -16,6 +16,21 @@ module.exports = {
   // UC-1 A3: lock the account after this many failed logins
   maxFailedLogins: 5,
   lockMinutes: 5,
+  // FR-3: every this many seconds of waiting adds one to the priority score
+  priorityAgingSeconds: Number(process.env.PRIORITY_AGING_SECONDS) || 300,
+  // How often the server retries incidents still waiting for a unit
+  dispatchRetrySeconds: Number(process.env.DISPATCH_RETRY_SECONDS) || 5,
+  // FR-9 / Appendix B: multiply escalation time limits (0.1 = ten times faster for demos)
+  escalationTimeFactor: Number(process.env.ESCALATION_TIME_FACTOR) || 1,
+  // FR-8: simulated seconds per one-second tick (raise to speed up demos)
+  simSpeed: Number(process.env.SIM_SPEED) || 1,
+  // Guest (no-login) reports: limit per network address and per phone number
+  guestReportLimit: {
+    max: Number(process.env.GUEST_REPORT_LIMIT) || 3,
+    windowMinutes: Number(process.env.GUEST_REPORT_LIMIT_MINUTES) || 10,
+  },
+  // Set when running behind a reverse proxy so the real client address is used
+  trustProxy: process.env.TRUST_PROXY === 'true',
   // UC-2 A2: report limit per citizen
   reportRateLimit: {
     max: Number(process.env.REPORT_LIMIT) || 5,
