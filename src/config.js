@@ -16,4 +16,9 @@ module.exports = {
   // UC-1 A3: lock the account after this many failed logins
   maxFailedLogins: 5,
   lockMinutes: 5,
+  // UC-2 A2: report limit per citizen
+  reportRateLimit: {
+    max: Number(process.env.REPORT_LIMIT) || 5,
+    windowMinutes: Number(process.env.REPORT_LIMIT_MINUTES) || 10,
+  },
 };

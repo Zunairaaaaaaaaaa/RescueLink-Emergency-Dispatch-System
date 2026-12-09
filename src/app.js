@@ -4,6 +4,8 @@ const { createContainer } = require('./container');
 const { authenticate } = require('./middleware/auth');
 const errorHandler = require('./middleware/errorHandler');
 const authRoutes = require('./routes/authRoutes');
+const incidentRoutes = require('./routes/incidentRoutes');
+const mapRoutes = require('./routes/mapRoutes');
 
 function createApp(container = createContainer()) {
   const app = express();
@@ -26,6 +28,8 @@ function createApp(container = createContainer()) {
 
   app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
   app.use('/api/auth', authRoutes(deps));
+  app.use('/api/incidents', incidentRoutes(deps));
+  app.use('/api', mapRoutes(deps));
 
   app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
   app.use(errorHandler);

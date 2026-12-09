@@ -16,4 +16,12 @@ function buildTestApp({ now } = {}) {
   return { db, container, app: createApp(container) };
 }
 
-module.exports = { PASSWORD, testConfig, buildTestApp };
+// Logs in a seeded demo user and returns an "Authorization" header value.
+async function bearer(app, email, password = PASSWORD) {
+  const request = require('supertest');
+  const res = await request(app).post('/api/auth/login').send({ email, password });
+  if (res.status !== 200) throw new Error(`Login failed for ${email}: ${res.status}`);
+  return `Bearer ${res.body.token}`;
+}
+
+module.exports = { PASSWORD, testConfig, buildTestApp, bearer };
