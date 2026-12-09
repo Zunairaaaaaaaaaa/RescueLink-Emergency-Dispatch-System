@@ -22,6 +22,20 @@ describe('database', () => {
     }
   });
 
+  it('refuses to open a database file with an old schema', () => {
+    const fs = require('fs');
+    const os = require('os');
+    const path = require('path');
+    const Database = require('better-sqlite3');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rescuelink-'));
+    const file = path.join(dir, 'old.db');
+    const old = new Database(file);
+    old.exec('CREATE TABLE nodes (id INTEGER PRIMARY KEY)');
+    old.close();
+    expect(() => openDatabase(file)).toThrow('npm run db:reset');
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
   it('lets only one of two requests reserve a unit', async () => {
     const units = new UnitRepository(db);
     const [unit] = await units.findAvailable('Ambulance');

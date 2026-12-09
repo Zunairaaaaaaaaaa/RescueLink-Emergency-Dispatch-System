@@ -5,10 +5,7 @@ const { seed } = require('../../src/db/seed');
 const UnitRepository = require('../../src/repositories/UnitRepository');
 const RoadRepository = require('../../src/repositories/RoadRepository');
 
-const {
-  DispatchService,
-  DispatchError
-} = require('../../src/services/DispatchService');
+const { DispatchService } = require('../../src/services/DispatchService');
 
 describe('DispatchService', () => {
   let db;

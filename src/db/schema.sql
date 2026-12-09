@@ -1,9 +1,11 @@
+-- RescueLink schema (SRS 7.4). Timestamps are ISO-8601 UTC strings.
 
 CREATE TABLE IF NOT EXISTS nodes (
   id INTEGER PRIMARY KEY,
   name TEXT NOT NULL UNIQUE,
   latitude REAL NOT NULL,
-  longitude REAL NOT NULL
+  longitude REAL NOT NULL,
+  enabled INTEGER NOT NULL DEFAULT 1
 );
 
 CREATE TABLE IF NOT EXISTS roads (
@@ -11,7 +13,8 @@ CREATE TABLE IF NOT EXISTS roads (
   fromNode INTEGER NOT NULL REFERENCES nodes(id),
   toNode INTEGER NOT NULL REFERENCES nodes(id),
   travelSeconds INTEGER NOT NULL CHECK (travelSeconds > 0),
-  enabled INTEGER NOT NULL DEFAULT 1
+  enabled INTEGER NOT NULL DEFAULT 1,
+  CHECK (fromNode <> toNode)
 );
 
 CREATE TABLE IF NOT EXISTS units (
@@ -38,7 +41,8 @@ CREATE TABLE IF NOT EXISTS users (
   unitId INTEGER UNIQUE REFERENCES units(id),
   enabled INTEGER NOT NULL DEFAULT 1,
   failedAttempts INTEGER NOT NULL DEFAULT 0,
-  lockedUntil TEXT
+  lockedUntil TEXT,
+  createdAt TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
 
 CREATE TABLE IF NOT EXISTS hospitals (
@@ -70,8 +74,27 @@ CREATE TABLE IF NOT EXISTS incidents (
     )),
   reporterId INTEGER NOT NULL REFERENCES users(id),
   escalationCount INTEGER NOT NULL DEFAULT 0,
+  -- When the current escalation timer expires (NULL = no timer running).
+  deadlineAt TEXT,
   hospitalId INTEGER REFERENCES hospitals(id),
-  createdAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  createdAt TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  updatedAt TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+
+CREATE INDEX IF NOT EXISTS incidentsByState ON incidents(state);
+CREATE INDEX IF NOT EXISTS incidentsByReporter ON incidents(reporterId, createdAt);
+
+-- One row per unit type an incident needs (Appendix C, FR-5).
+-- A requirement is pending while it has no non-cancelled assignment.
+CREATE TABLE IF NOT EXISTS incident_requirements (
+  id INTEGER PRIMARY KEY,
+  incidentId INTEGER NOT NULL REFERENCES incidents(id),
+  requiredType TEXT NOT NULL CHECK (
+    requiredType IN ('Ambulance','Fire Truck','Police Vehicle')
+  ),
+  -- Set once the dispatcher has been told no unit is available.
+  alerted INTEGER NOT NULL DEFAULT 0,
+  UNIQUE (incidentId, requiredType)
 );
 
 CREATE TABLE IF NOT EXISTS assignments (
@@ -85,19 +108,27 @@ CREATE TABLE IF NOT EXISTS assignments (
     CHECK (state IN (
       'Assigned','En route','On scene',
       'Resolved','Cancelled'
-    ))
+    )),
+  assignedAt TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  acceptedAt TEXT,
+  updatedAt TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
 
+-- FR-15: a unit can hold at most one active assignment.
 CREATE UNIQUE INDEX IF NOT EXISTS oneActiveAssignment
 ON assignments(unitId)
 WHERE state NOT IN ('Resolved','Cancelled');
 
+CREATE INDEX IF NOT EXISTS assignmentsByIncident ON assignments(incidentId);
+
 CREATE TABLE IF NOT EXISTS event_log (
   id INTEGER PRIMARY KEY,
-  timestamp TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  timestamp TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   eventType TEXT NOT NULL,
   actor TEXT NOT NULL,
   incidentId INTEGER REFERENCES incidents(id),
   oldValue TEXT,
   newValue TEXT
 );
+
+CREATE INDEX IF NOT EXISTS eventsByIncident ON event_log(incidentId);
