@@ -6,7 +6,8 @@ if (isProduction && !process.env.JWT_SECRET) {
   throw new Error('JWT_SECRET must be set in production (NFR-7)');
 }
 
-function perNode(name, fallback) {
+// A whole number >= 0 from the environment, or the fallback.
+function wholeNumber(name, fallback) {
   const value = Number(process.env[name]);
   return process.env[name] !== undefined && Number.isInteger(value) && value >= 0 ? value : fallback;
 }
@@ -20,12 +21,14 @@ module.exports = {
   // Demo fleet: units of each type kept at every node (missing ones are added at startup).
   // 0 is allowed and adds none of that type.
   fleetPerNode: {
-    Ambulance: perNode('AMBULANCES_PER_NODE', 5),
-    'Fire Truck': perNode('FIRE_TRUCKS_PER_NODE', 2),
-    'Police Vehicle': perNode('POLICE_PER_NODE', 2),
+    Ambulance: wholeNumber('AMBULANCES_PER_NODE', 5),
+    'Fire Truck': wholeNumber('FIRE_TRUCKS_PER_NODE', 2),
+    'Police Vehicle': wholeNumber('POLICE_PER_NODE', 2),
   },
   // How long an admitted patient keeps a hospital bed before discharge
   bedStayMinutes: Number(process.env.BED_STAY_MINUTES) || 30,
+  // Demo only: crews accept new jobs automatically after this many seconds (0 = off)
+  autoAcceptSeconds: wholeNumber('AUTO_ACCEPT_SECONDS', 0),
   bcryptRounds: Number(process.env.BCRYPT_ROUNDS) || 10,
   // UC-1 A3: lock the account after this many failed logins
   maxFailedLogins: 5,

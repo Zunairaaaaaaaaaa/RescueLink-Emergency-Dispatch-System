@@ -10,6 +10,7 @@ const { AssignmentStateMachine } = require('../models/AssignmentStateMachine');
 const { EVENT_TYPES, actorOf } = require('../models/events');
 
 const CREW_STATES = ['En route', 'On scene', 'Resolved'];
+const AUTO_ACCEPT_ACTOR = 'System (demo auto-accept)';
 
 class AssignmentService {
   constructor({
@@ -80,6 +81,24 @@ class AssignmentService {
       }
       this.transaction.afterCommit(() => this.simulator.start(assignment.id));
     });
+  }
+
+  // Demo only (config.autoAcceptSeconds): accepts jobs no crew has answered
+  // within `seconds`, so one person can run a demo without a crew login per
+  // vehicle. Logged under its own actor so it is never mistaken for a crew.
+  autoAcceptDue(seconds) {
+    const cutoff = this.now() - seconds * 1000;
+    const accepted = [];
+    for (const assignment of this.assignments.findByState('Assigned')) {
+      if (Date.parse(assignment.assignedAt) > cutoff) continue;
+      try {
+        this.accept(assignment, AUTO_ACCEPT_ACTOR);
+        accepted.push(assignment.id);
+      } catch (err) {
+        if (!(err instanceof AppError)) throw err; // changed meanwhile (cancelled, overridden)
+      }
+    }
+    return accepted;
   }
 
   // UC-5 steps 7-8: arrival, then hospital selection for an ambulance.

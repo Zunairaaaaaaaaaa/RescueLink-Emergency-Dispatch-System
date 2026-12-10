@@ -18,6 +18,7 @@ const testConfig = {
   escalationTimeFactor: 1,
   simSpeed: 1,
   bedStayMinutes: 30,
+  autoAcceptSeconds: 0,
   reportRateLimit: { max: 5, windowMinutes: 10 },
   guestReportLimit: { max: 3, windowMinutes: 10 },
 };

@@ -83,6 +83,9 @@ function createContainer({
     .every(1, 'escalation check', () => services.escalation.checkDeadlines())
     .every(config.dispatchRetrySeconds, 'dispatch retry', () => services.dispatch.dispatchCycle())
     .every(5, 'patient discharge', () => services.hospitals.dischargeDue());
+  if (config.autoAcceptSeconds > 0) {
+    scheduler.every(1, 'demo auto-accept', () => services.assignments.autoAcceptDue(config.autoAcceptSeconds));
+  }
 
   return { db, config, now, transaction, bus, repositories, services, scheduler };
 }
