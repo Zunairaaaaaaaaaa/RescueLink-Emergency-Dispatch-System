@@ -24,6 +24,8 @@ module.exports = {
     'Fire Truck': perNode('FIRE_TRUCKS_PER_NODE', 2),
     'Police Vehicle': perNode('POLICE_PER_NODE', 2),
   },
+  // How long an admitted patient keeps a hospital bed before discharge
+  bedStayMinutes: Number(process.env.BED_STAY_MINUTES) || 30,
   bcryptRounds: Number(process.env.BCRYPT_ROUNDS) || 10,
   // UC-1 A3: lock the account after this many failed logins
   maxFailedLogins: 5,

@@ -17,6 +17,7 @@ const testConfig = {
   dispatchRetrySeconds: 5,
   escalationTimeFactor: 1,
   simSpeed: 1,
+  bedStayMinutes: 30,
   reportRateLimit: { max: 5, windowMinutes: 10 },
   guestReportLimit: { max: 3, windowMinutes: 10 },
 };

@@ -79,7 +79,8 @@ function createContainer({
   const scheduler = new Scheduler()
     .every(1, 'unit movement', () => services.simulator.tick())
     .every(1, 'escalation check', () => services.escalation.checkDeadlines())
-    .every(config.dispatchRetrySeconds, 'dispatch retry', () => services.dispatch.dispatchCycle());
+    .every(config.dispatchRetrySeconds, 'dispatch retry', () => services.dispatch.dispatchCycle())
+    .every(5, 'patient discharge', () => services.hospitals.dischargeDue());
 
   return { db, config, now, transaction, bus, repositories, services, scheduler };
 }

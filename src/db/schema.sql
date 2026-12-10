@@ -142,3 +142,15 @@ CREATE TABLE IF NOT EXISTS event_log (
 );
 
 CREATE INDEX IF NOT EXISTS eventsByIncident ON event_log(incidentId);
+
+-- A patient taken to hospital occupies the bed until discharge. The row is
+-- written when the incident is resolved; the scheduler frees the bed once
+-- dischargeAt has passed (restart-safe, like deadlineAt).
+CREATE TABLE IF NOT EXISTS bed_stays (
+  incidentId INTEGER PRIMARY KEY REFERENCES incidents(id),
+  hospitalId INTEGER NOT NULL REFERENCES hospitals(id),
+  dischargeAt TEXT NOT NULL,
+  dischargedAt TEXT
+);
+
+CREATE INDEX IF NOT EXISTS bedStaysDue ON bed_stays(dischargeAt) WHERE dischargedAt IS NULL;

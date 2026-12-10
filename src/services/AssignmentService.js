@@ -113,6 +113,7 @@ class AssignmentService {
     if (incident.state === 'On scene' && this.assignments.findActiveByIncident(incidentId).length === 0) {
       this.incidentService.changeState(incidentId, 'Resolved', actor);
       this.incidents.setDeadline(incidentId, null);
+      this.hospitalService.scheduleDischarge(incidentId);
     }
   }
 
@@ -131,6 +132,7 @@ class AssignmentService {
       }
       this.incidentService.changeState(incident.id, 'Resolved', actor);
       this.incidents.setDeadline(incident.id, null);
+      this.hospitalService.scheduleDischarge(incident.id);
     });
     return this.incidentService.describe(this.incidents.findById(incident.id));
   }
