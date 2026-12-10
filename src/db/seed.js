@@ -43,17 +43,56 @@ const UNITS = [
   ['POL-1', 'Police Vehicle', 5], ['POL-2', 'Police Vehicle', 17],
 ];
 
-function seed(db, password) {
+function insertRow(db, table, row) {
+  const keys = Object.keys(row);
+  return db.prepare(`INSERT INTO ${table} (${keys}) VALUES (${keys.map((k) => `@${k}`)})`)
+    .run(row).lastInsertRowid;
+}
+
+function addCrew(db, unitName, unitId, passwordHash) {
+  const email = `${unitName.toLowerCase()}@demo.test`;
+  if (db.prepare('SELECT 1 FROM users WHERE email = ? COLLATE NOCASE').get(email)) return;
+  insertRow(db, 'users', { name: `${unitName} Crew`, email, role: 'Unit Crew', unitId, passwordHash });
+}
+
+const NAME_PREFIX = { Ambulance: 'AMB', 'Fire Truck': 'FIRE', 'Police Vehicle': 'POL' };
+
+// Adds units (each with a crew login) until every enabled node has at least
+// fleetPerNode[type] of each type based there, e.g. { Ambulance: 5 }.
+// Never removes units. Returns how many of each type were added.
+function addFleet(db, fleetPerNode, getPasswordHash) {
+  const taken = new Set(db.prepare('SELECT name FROM units').all().map((u) => u.name.toUpperCase()));
+  const nodes = db.prepare('SELECT id FROM nodes WHERE enabled = 1 ORDER BY id').all();
+  const count = db.prepare('SELECT COUNT(*) AS n FROM units WHERE type = ? AND homeNode = ?');
+  const added = {};
+
+  for (const [type, perNode] of Object.entries(fleetPerNode)) {
+    const prefix = NAME_PREFIX[type];
+    let number = 1;
+    added[type] = 0;
+    for (const { id: node } of nodes) {
+      for (let have = count.get(type, node).n; have < perNode; have += 1) {
+        while (taken.has(`${prefix}-${number}`)) number += 1;
+        const name = `${prefix}-${number}`;
+        taken.add(name);
+        const id = insertRow(db, 'units', { name, type, homeNode: node, currentNode: node });
+        addCrew(db, name, id, getPasswordHash());
+        added[type] += 1;
+      }
+    }
+  }
+  return added;
+}
+
+// With no fleetPerNode only the base fleet above is created, which the tests
+// are written against.
+function seed(db, password, { fleetPerNode = {} } = {}) {
   if (!password || password.length < 8) {
     throw new Error('Set SEED_PASSWORD (8+ characters) in .env');
   }
   if (db.prepare('SELECT 1 FROM nodes').get()) return false;
   const hash = bcrypt.hashSync(password, 10);
-  const insert = (table, row) => {
-    const keys = Object.keys(row);
-    return db.prepare(`INSERT INTO ${table} (${keys}) VALUES (${keys.map((k) => `@${k}`)})`)
-      .run(row).lastInsertRowid;
-  };
+  const insert = (table, row) => insertRow(db, table, row);
 
   db.transaction(() => {
     NODES.forEach(([name, latitude, longitude], i) => insert('nodes', { id: i + 1, name, latitude, longitude }));
@@ -70,6 +109,7 @@ function seed(db, password) {
       const id = insert('units', { name, type, homeNode: node, currentNode: node });
       user(`${name} Crew`, `${name.toLowerCase()}@demo.test`, 'Unit Crew', id);
     });
+    addFleet(db, fleetPerNode, () => hash);
 
     insert('hospitals', { name: 'Demo General', node: 12, totalBeds: 20, freeBeds: 8 });
     insert('hospitals', { name: 'Demo City Care', node: 4, totalBeds: 10, freeBeds: 3 });
@@ -77,10 +117,27 @@ function seed(db, password) {
   return true;
 }
 
+// Brings an already seeded database up to the configured fleet size without
+// touching existing incidents or units.
+function topUpFleet(db, password, fleetPerNode) {
+  if (!password || password.length < 8) return {};
+  let hash = null;
+  const getHash = () => { hash = hash || bcrypt.hashSync(password, 10); return hash; };
+  return db.transaction(() => addFleet(db, fleetPerNode, getHash))();
+}
+
+// One log line, e.g. "Added 12 Ambulance, 40 Fire Truck", or '' when nothing was added.
+function describeAdded(added) {
+  return Object.entries(added).filter(([, n]) => n > 0).map(([type, n]) => `${n} ${type}`).join(', ');
+}
+
 if (require.main === module) {
   const db = openDatabase(config.dbFile);
-  console.log(seed(db, config.seedPassword) ? 'Database seeded' : 'Already seeded');
+  const { fleetPerNode } = config;
+  console.log(seed(db, config.seedPassword, { fleetPerNode }) ? 'Database seeded' : 'Already seeded');
+  const added = describeAdded(topUpFleet(db, config.seedPassword, fleetPerNode));
+  if (added) console.log(`Added ${added} units`);
   db.close();
 }
 
-module.exports = { seed };
+module.exports = { seed, topUpFleet, describeAdded };

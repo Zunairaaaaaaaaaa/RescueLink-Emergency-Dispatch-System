@@ -9,6 +9,6 @@ for (const suffix of ['', '-wal', '-shm']) {
 }
 
 const db = openDatabase(config.dbFile);
-seed(db, config.seedPassword);
+seed(db, config.seedPassword, { fleetPerNode: config.fleetPerNode });
 db.close();
 console.log(`Database reset: ${config.dbFile}`);

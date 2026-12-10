@@ -6,12 +6,24 @@ if (isProduction && !process.env.JWT_SECRET) {
   throw new Error('JWT_SECRET must be set in production (NFR-7)');
 }
 
+function perNode(name, fallback) {
+  const value = Number(process.env[name]);
+  return process.env[name] !== undefined && Number.isInteger(value) && value >= 0 ? value : fallback;
+}
+
 module.exports = {
   port: Number(process.env.PORT) || 3000,
   jwtSecret: process.env.JWT_SECRET || 'dev-only-secret',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '8h',
   dbFile: process.env.DB_FILE || './data/rescuelink.db',
   seedPassword: process.env.SEED_PASSWORD || '',
+  // Demo fleet: units of each type kept at every node (missing ones are added at startup).
+  // 0 is allowed and adds none of that type.
+  fleetPerNode: {
+    Ambulance: perNode('AMBULANCES_PER_NODE', 5),
+    'Fire Truck': perNode('FIRE_TRUCKS_PER_NODE', 2),
+    'Police Vehicle': perNode('POLICE_PER_NODE', 2),
+  },
   bcryptRounds: Number(process.env.BCRYPT_ROUNDS) || 10,
   // UC-1 A3: lock the account after this many failed logins
   maxFailedLogins: 5,
