@@ -6,7 +6,7 @@ const AppError = require('../utils/AppError');
 const { validate, parseId } = require('../utils/validate');
 const { IncidentStateMachine } = require('../models/IncidentStateMachine');
 const { UNIT_TYPES } = require('../models/unitRequirements');
-const { deadlineFrom } = require('../models/escalationPolicy');
+const { deadlineFrom, MAX_ESCALATIONS } = require('../models/escalationPolicy');
 const { EVENT_TYPES, SYSTEM_ACTOR } = require('../models/events');
 
 const OVERRIDABLE_INCIDENT_STATES = ['Reported', 'Assigned', 'En route']; // UC-7 precondition
@@ -115,7 +115,9 @@ class DispatchService {
 
     const current = this.incidents.findById(incident.id);
     if (current.state === 'Reported') this.incidentService.changeState(incident.id, 'Assigned', actor);
-    if (['Reported', 'Assigned'].includes(current.state)) {
+    // UC-8 A1: once manual action is required the timer stays stopped, or every
+    // reassignment would start it again and escalate the incident forever.
+    if (['Reported', 'Assigned'].includes(current.state) && current.escalationCount < MAX_ESCALATIONS) {
       this.incidents.setDeadline(incident.id, deadlineFrom(this.now(), current.severity, this.config.escalationTimeFactor));
     }
     this.notify('assignment.created', { incidentId: incident.id, assignmentId, unitId: unit.id });

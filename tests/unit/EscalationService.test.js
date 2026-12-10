@@ -125,6 +125,21 @@ describe('EscalationService (FR-9, UC-8)', () => {
     expect(bus.at(-1)[1]).toMatchObject({ level: 'critical', message: expect.stringContaining('manual action required') });
   });
 
+  it('keeps the timer stopped after three escalations even when units are swapped', async () => {
+    const { id } = await report(); // severity 3
+    services.dispatch.dispatchIncident(id); // AMB-1
+    for (const seconds of [180, 120, 60]) { // each escalation reassigns to another free ambulance
+      advance(seconds);
+      services.escalation.checkDeadlines();
+    }
+
+    expect(incident(id)).toMatchObject({ escalationCount: 3, deadlineAt: null });
+    advance(3600);
+    expect(services.escalation.checkDeadlines()).toEqual([]);
+    expect(incident(id).escalationCount).toBe(3);
+    expect(repos.assignments.findActiveByIncident(id)).toHaveLength(1);
+  });
+
   it('stops the timer once the crew accepts', async () => {
     const { id } = await report();
     services.dispatch.dispatchIncident(id);
