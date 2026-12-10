@@ -59,6 +59,13 @@ class UnitRepository {
     return result.changes === 1;
   }
 
+  // Free, enabled units that are not at their home node.
+  findAwayFromHome() {
+    return this.db.prepare(`
+      SELECT * FROM units WHERE enabled = 1 AND status = 'Available' AND currentNode <> homeNode ORDER BY id
+    `).all();
+  }
+
   setCurrentNode(id, node) {
     this.db.prepare('UPDATE units SET currentNode = ? WHERE id = ?').run(node, id);
   }

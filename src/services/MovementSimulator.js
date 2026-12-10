@@ -3,7 +3,8 @@
 // a restart movement resumes from the last node (NFR-5).
 //
 // Publishes unit.position { unitId, unitName, unitType, incidentId, nodeId,
-//   latitude, longitude, remainingSeconds, arrived }.
+//   latitude, longitude, remainingSeconds, arrived, returning }.
+// incidentId is null while a unit drives back to base.
 const Dijkstra = require('./Dijkstra');
 
 class MovementSimulator {
@@ -44,6 +45,26 @@ class MovementSimulator {
     return true;
   }
 
+  // Drives a free unit back to its home node after a job, so each base keeps
+  // its share of the fleet. The unit stays Available on the way and can be
+  // dispatched from wherever it is; the trip then ends (see tick).
+  // Returns false when there is nothing to do.
+  returnHome(unitId) {
+    const unit = this.units.findById(unitId);
+    if (!unit || !unit.enabled || unit.status !== 'Available' || this.isMoving(unitId)) return false;
+    if (unit.currentNode === unit.homeNode) return false;
+
+    const graph = new Dijkstra(this.roads.findEnabled());
+    const route = graph.shortestPath(unit.currentNode, unit.homeNode);
+    if (!route) return false;
+    const legs = route.nodes.slice(1).map((node, i) => graph.edgeSeconds(route.nodes[i], node));
+    this.trips.set(unit.id, {
+      unit, incidentId: null, returning: true, path: route.nodes, legs, leg: 0, elapsed: 0, remaining: route.seconds,
+    });
+    this.publish(unit.id);
+    return true;
+  }
+
   stop(unitId) {
     this.trips.delete(unitId);
   }
@@ -52,6 +73,11 @@ class MovementSimulator {
   tick(seconds = this.speed) {
     for (const unitId of [...this.trips.keys()]) {
       const trip = this.trips.get(unitId);
+      // A returning unit that was given a new job stops where it is
+      if (trip.returning && this.units.findById(unitId).status !== 'Available') {
+        this.trips.delete(unitId);
+        continue;
+      }
       trip.elapsed += seconds;
       trip.remaining = Math.max(0, trip.remaining - seconds);
       while (trip.leg < trip.legs.length && trip.elapsed >= trip.legs[trip.leg]) {
@@ -96,14 +122,17 @@ class MovementSimulator {
     return {
       unitId: trip.unit.id, unitName: trip.unit.name, unitType: trip.unit.type, incidentId: trip.incidentId,
       nodeId, latitude, longitude, remainingSeconds: arrived ? 0 : Math.ceil(trip.remaining), arrived,
+      returning: Boolean(trip.returning),
     };
   }
 
-  // NFR-5: resume units that were travelling when the server stopped.
+  // NFR-5: resume units that were travelling when the server stopped, and
+  // send free units that are away from base back home.
   restore() {
     for (const assignment of this.assignments.findByState('En route')) {
       if (!this.isMoving(assignment.unitId)) this.start(assignment.id);
     }
+    for (const unit of this.units.findAwayFromHome()) this.returnHome(unit.id);
   }
 }
 

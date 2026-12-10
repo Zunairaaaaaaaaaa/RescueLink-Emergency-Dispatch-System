@@ -130,7 +130,9 @@ describe('Crew flow, hospitals and resolution (UC-5, FR-6)', () => {
     expect(res.body.incident.state).toBe('Resolved');
     expect(res.body.incident.assignments.map((a) => [a.unitName, a.state]))
       .toEqual([['FIRE-1', 'Resolved'], ['AMB-1', 'Cancelled']]);
-    expect(services.simulator.isMoving(1)).toBe(false);
+    // AMB-1 no longer heads for the incident: it turns round and drives back to base
+    expect(services.simulator.trips.get(1)).toMatchObject({ returning: true, incidentId: null });
+    expect(services.simulator.trips.get(1).path.at(-1)).toBe(repos.units.findById(1).homeNode);
     expect(repos.units.findById(1).status).toBe('Available');
   });
 

@@ -74,6 +74,8 @@ function createContainer({
     bus.on('incident.created', () => services.dispatch.dispatchCycle());
     bus.on('unit.released', () => services.dispatch.dispatchCycle());
   }
+  // Registered after dispatch: a unit that was just given a new job stays put.
+  bus.on('unit.released', ({ unitId }) => services.simulator.returnHome(unitId));
 
   // Started by server.js only, never in tests.
   const scheduler = new Scheduler()

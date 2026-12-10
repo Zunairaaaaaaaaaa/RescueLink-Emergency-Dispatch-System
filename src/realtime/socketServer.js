@@ -49,7 +49,8 @@ function attachRealtime(io, { bus, services }) {
   forward('incident.changed', 'incident:state', (p) => incidentRooms(p.incidentId));
   forward('assignment.created', 'incident:assigned', (p) => incidentRooms(p.incidentId));
   forward('assignment.changed', 'incident:state', (p) => incidentRooms(p.incidentId));
-  forward('unit.position', 'unit:position', (p) => incidentRooms(p.incidentId));
+  // A unit driving back to base has no incident: only staff and its own crew see it
+  forward('unit.position', 'unit:position', (p) => (p.incidentId ? incidentRooms(p.incidentId) : [STAFF, `unit:${p.unitId}`]));
   forward('incident.escalated', 'incident:escalated', (p) => incidentRooms(p.incidentId));
   forward('dispatcher.alert', 'alert:dispatcher', () => [DISPATCHERS]);
   forward('hospital.beds', 'hospital:beds', () => [STAFF]);
