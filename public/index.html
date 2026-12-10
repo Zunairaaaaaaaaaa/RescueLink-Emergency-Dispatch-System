@@ -3,10 +3,142 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RescueLink</title>
+  <title>RescueLink – Report an emergency</title>
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/citizen.css">
 </head>
 <body>
-  <h1>RescueLink</h1>
-  <p>Setup works.</p>
+  <header class="topbar">
+    <a class="brand" href="/" style="text-decoration:none;color:inherit">Rescue<span>Link</span></a>
+    <nav class="nav">
+      <a href="/track.html">Track a report</a>
+      <a href="/login.html">Sign in</a>
+    </nav>
+  </header>
+
+  <!-- No login on the emergency path: report first, details later -->
+  <section class="sos-banner">
+    <div class="sos-inner">
+      <div>
+        <strong>Emergency? Report it now – no account needed.</strong>
+        <span>The nearest ambulance, fire truck or police unit is dispatched automatically.</span>
+      </div>
+      <a class="sos-call" href="tel:1122">☎ Call 1122</a>
+    </div>
+  </section>
+
+  <div class="report-wrap">
+    <div class="report-head">
+      <div>
+        <h1>Report an emergency</h1>
+        <p class="muted">Takes under a minute. You will get a private link to follow help as it arrives.</p>
+      </div>
+    </div>
+
+    <div class="report-grid">
+      <form id="report" class="card report-form" novalidate>
+        <section class="step">
+          <div class="step-title"><span class="step-no">1</span><h2>What is the emergency?</h2></div>
+          <div class="type-grid" role="radiogroup" aria-label="Emergency type" id="types"></div>
+          <div class="field-error" data-for="type"></div>
+        </section>
+
+        <section class="step">
+          <div class="step-title"><span class="step-no">2</span><h2>How serious is it?</h2></div>
+          <div class="severity" role="radiogroup" aria-label="Severity" id="severity"></div>
+          <p class="hint" id="severity-hint">Choose the level that best matches what you see.</p>
+          <div class="field-error" data-for="severity"></div>
+        </section>
+
+        <section class="step">
+          <div class="step-title"><span class="step-no">3</span><h2>Where is it?</h2></div>
+          <div class="location-row">
+            <div class="search">
+              <input id="node-search" list="node-list" placeholder="Search a place, e.g. G-9 Markaz" autocomplete="off" aria-label="Location">
+              <datalist id="node-list"></datalist>
+            </div>
+            <button type="button" id="locate" class="ghost">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg>
+              Use my location
+            </button>
+          </div>
+          <div id="map" class="report-map"></div>
+          <p class="hint" id="location-hint">Tap a point on the map or search above.</p>
+          <div class="field-error" data-for="node"></div>
+        </section>
+
+        <section class="step">
+          <div class="step-title"><span class="step-no">4</span><h2>Describe what is happening</h2></div>
+          <textarea id="description" maxlength="1000" placeholder="e.g. Two cars collided at the junction. One person is injured and traffic is blocked."></textarea>
+          <div class="counter"><span id="count">0</span>/1000</div>
+          <div class="field-error" data-for="description"></div>
+        </section>
+
+        <section class="step">
+          <div class="step-title"><span class="step-no">5</span><h2>How can responders reach you?</h2></div>
+          <div class="row">
+            <div>
+              <label for="guest-name">Your name</label>
+              <input id="guest-name" autocomplete="name" placeholder="e.g. Ayesha Khan">
+              <div class="field-error" data-for="name"></div>
+            </div>
+            <div>
+              <label for="guest-phone">Phone number</label>
+              <input id="guest-phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="e.g. 0300 1234567">
+              <div class="field-error" data-for="phone"></div>
+            </div>
+          </div>
+          <p class="hint">Used only so the control room can call you back about this emergency.</p>
+        </section>
+
+        <div class="dispatch-preview" id="preview" hidden></div>
+        <div id="message" class="banner hidden" role="status"></div>
+
+        <div class="submit-row">
+          <p class="muted">False reports delay help for others and may be followed up.</p>
+          <button class="primary big" id="submit">Send emergency report →</button>
+        </div>
+      </form>
+
+      <aside class="side">
+        <div class="card danger-card">
+          <div class="danger-icon">☎</div>
+          <div>
+            <div class="danger-label">Immediate danger?</div>
+            <div class="danger-title">Call Rescue <a href="tel:1122">1122</a></div>
+            <p>Do not wait for this form if a life is at risk. Police <a href="tel:15">15</a> · Fire <a href="tel:16">16</a></p>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>What happens next</h2>
+          <ol class="timeline">
+            <li><b>Your report is ranked</b><span>By severity and how long it has waited.</span></li>
+            <li><b>The nearest unit is assigned</b><span>The closest free unit of each type needed is chosen.</span></li>
+            <li><b>You follow it live</b><span>Your private link shows the status and arrival time.</span></li>
+          </ol>
+        </div>
+
+        <div class="card" id="recent-card" hidden>
+          <h2>Reports from this device</h2>
+          <div id="recent"></div>
+        </div>
+
+        <div class="card account-card">
+          <h2>Report often?</h2>
+          <p class="muted">An account is optional. Sign in to keep all your reports in one place.</p>
+          <a class="button-link" href="/login.html">Sign in or create an account</a>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script src="/vendor/leaflet/leaflet.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/cityMap.js"></script>
+  <script src="/js/reportForm.js"></script>
+  <script src="/js/guestReports.js"></script>
+  <script src="/js/report.js"></script>
 </body>
 </html>

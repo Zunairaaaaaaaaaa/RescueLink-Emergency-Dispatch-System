@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="strict-origin">
+  <title>RescueLink – Track your report</title>
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/citizen.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" style="text-decoration:none;color:inherit">Rescue<span>Link</span></a>
+    <nav class="nav">
+      <a href="/">Report an emergency</a>
+      <a href="/login.html">Sign in</a>
+    </nav>
+  </header>
+
+  <div class="report-wrap">
+    <!-- Shown when the page is opened without a tracking code -->
+    <section id="lookup" class="card lookup" hidden>
+      <h1>Track a report</h1>
+      <p class="muted">Open the private link you received after reporting, or paste it here.</p>
+      <form id="lookup-form" class="row" style="align-items:flex-end">
+        <div style="flex:3 1 260px"><label for="lookup-code">Tracking link or code</label><input id="lookup-code" autocomplete="off"></div>
+        <button class="primary" style="flex:0 0 auto">Track</button>
+      </form>
+      <div id="lookup-recent"></div>
+    </section>
+
+    <section id="tracker" hidden>
+      <div class="track-head card">
+        <div class="track-title">
+          <span class="badge" id="t-sev"></span>
+          <h1 id="t-title"></h1>
+          <p class="muted" id="t-meta"></p>
+        </div>
+        <div class="track-status">
+          <span class="status-pill"><span class="live-dot"></span><span id="live" data-on="Live">connecting…</span></span>
+          <div class="big-state" id="t-state"></div>
+          <div class="muted" id="t-eta"></div>
+        </div>
+      </div>
+
+      <div class="report-grid" style="margin-top:1rem">
+        <div class="card">
+          <div id="t-progress"></div>
+          <div id="t-message" class="banner hidden" role="status"></div>
+          <div id="map" class="report-map track-map"></div>
+        </div>
+        <aside class="side">
+          <div class="card">
+            <h2>Responders</h2>
+            <div id="t-responders"><p class="muted">Finding the nearest available unit…</p></div>
+          </div>
+          <div class="card">
+            <h2>Your private link</h2>
+            <p class="muted" style="font-size:.85rem">Anyone with this link can see this report's status. Keep it to yourself and people you trust.</p>
+            <div class="row"><button type="button" id="copy" class="ghost">Copy link</button>
+              <button type="button" id="cancel" class="danger" hidden>Cancel report</button></div>
+          </div>
+          <div class="card danger-card">
+            <div class="danger-icon">☎</div>
+            <div>
+              <div class="danger-label">Situation getting worse?</div>
+              <div class="danger-title">Call Rescue <a href="tel:1122">1122</a></div>
+              <p>Tell them your report number shown above.</p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </div>
+
+  <script src="/vendor/leaflet/leaflet.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/cityMap.js"></script>
+  <script src="/js/reportForm.js"></script>
+  <script src="/js/guestReports.js"></script>
+  <script src="/js/track.js"></script>
+</body>
+</html>

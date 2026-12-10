@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RescueLink – Dispatcher dashboard</title>
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="dash">
+    <section class="card">
+      <h2>Priority queue <span class="live" id="live"></span></h2>
+      <p class="muted" style="font-size:.8rem;margin:0">Ordered by severity + waiting time</p>
+      <div id="queue"><p class="muted">Loading…</p></div>
+    </section>
+
+    <section class="map-col">
+      <div class="legend">
+        <span><span class="dot" style="background:#2bb3a3"></span>Ambulance</span>
+        <span><span class="dot" style="background:#e5534b"></span>Fire truck</span>
+        <span><span class="dot" style="background:#4c9be8"></span>Police</span>
+        <span>◆ Incident (colour = severity)</span>
+      </div>
+      <div id="map"></div>
+    </section>
+
+    <section>
+      <div class="card" id="detail"><h2>Incident details</h2><p class="muted">Select an incident from the queue or map.</p></div>
+      <div class="card" style="margin-top:1rem">
+        <h2>Units</h2>
+        <div id="units"></div>
+      </div>
+      <div class="card" style="margin-top:1rem">
+        <h2>Hospital beds</h2>
+        <div id="hospitals"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/vendor/leaflet/leaflet.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/cityMap.js"></script>
+  <script src="/js/dispatcher.js"></script>
+</body>
+</html>

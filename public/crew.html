@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RescueLink – Unit crew</title>
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <div class="page two">
+    <section class="card">
+      <h2 id="unit-title">My unit <span class="live" id="live"></span></h2>
+      <div id="assignment"><p class="muted">Loading…</p></div>
+      <div id="message" class="banner hidden" role="alert"></div>
+    </section>
+    <section class="card">
+      <h2>Route</h2>
+      <div id="map" style="height:380px"></div>
+    </section>
+  </div>
+
+  <script src="/vendor/leaflet/leaflet.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/cityMap.js"></script>
+  <script src="/js/crew.js"></script>
+</body>
+</html>
