@@ -55,6 +55,30 @@ function addCrew(db, unitName, unitId, passwordHash) {
   insertRow(db, 'users', { name: `${unitName} Crew`, email, role: 'Unit Crew', unitId, passwordHash });
 }
 
+// Extra hospitals for the larger demo fleet, spread across the map. Added by
+// topUpHospitals (server start, reset, npm run seed), never in tests.
+const EXTRA_HOSPITALS = [
+  ['Demo G-11 Medical Centre', 1, 25],
+  ['Demo F-7 Hospital', 7, 25],
+  ['Demo Bari Imam Clinic', 10, 15],
+  ['Demo Rawal Hospital', 14, 20],
+  ['Demo Faizabad Trauma Centre', 16, 30],
+  ['Demo Park Road Hospital', 18, 20],
+  ['Demo I-10 Hospital', 19, 25],
+];
+
+// Adds each extra hospital whose name is not taken yet (an admin may have
+// renamed or disabled it; that is respected). Returns how many were added.
+function topUpHospitals(db) {
+  const exists = db.prepare('SELECT 1 FROM hospitals WHERE name = ? COLLATE NOCASE');
+  const nodeOk = db.prepare('SELECT 1 FROM nodes WHERE id = ? AND enabled = 1');
+  return db.transaction(() => EXTRA_HOSPITALS.filter(([name, node, beds]) => {
+    if (exists.get(name) || !nodeOk.get(node)) return false;
+    insertRow(db, 'hospitals', { name, node, totalBeds: beds, freeBeds: beds });
+    return true;
+  }).length)();
+}
+
 const NAME_PREFIX = { Ambulance: 'AMB', 'Fire Truck': 'FIRE', 'Police Vehicle': 'POL' };
 
 // Adds units (each with a crew login) until every enabled node has at least
@@ -137,7 +161,9 @@ if (require.main === module) {
   console.log(seed(db, config.seedPassword, { fleetPerNode }) ? 'Database seeded' : 'Already seeded');
   const added = describeAdded(topUpFleet(db, config.seedPassword, fleetPerNode));
   if (added) console.log(`Added ${added} units`);
+  const hospitals = topUpHospitals(db);
+  if (hospitals) console.log(`Added ${hospitals} hospitals`);
   db.close();
 }
 
-module.exports = { seed, topUpFleet, describeAdded };
+module.exports = { seed, topUpFleet, topUpHospitals, describeAdded };

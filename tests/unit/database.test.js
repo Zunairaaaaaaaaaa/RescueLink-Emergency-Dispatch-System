@@ -50,6 +50,19 @@ describe('database', () => {
     old.close();
   });
 
+  it('adds the extra demo hospitals once, respecting admin changes', () => {
+    const { topUpHospitals } = require('../../src/db/seed');
+    const h = openDatabase(':memory:');
+    seed(h, 'test-password');
+    h.prepare('UPDATE nodes SET enabled = 0 WHERE id = 19').run(); // I-10 Markaz
+    expect(topUpHospitals(h)).toBe(6); // 7 extra, minus the one on a disabled node
+    expect(topUpHospitals(h)).toBe(0);
+    expect(h.prepare('SELECT COUNT(*) AS n FROM hospitals').get().n).toBe(8);
+    expect(h.prepare("SELECT freeBeds, totalBeds FROM hospitals WHERE name = 'Demo Faizabad Trauma Centre'").get())
+      .toEqual({ freeBeds: 30, totalBeds: 30 });
+    h.close();
+  });
+
   it('refuses to open a database file with an old schema', () => {
     const fs = require('fs');
     const os = require('os');

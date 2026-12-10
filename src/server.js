@@ -2,7 +2,7 @@ const http = require('http');
 const { Server } = require('socket.io');
 const config = require('./config');
 const { openDatabase } = require('./db/database');
-const { seed, topUpFleet, describeAdded } = require('./db/seed');
+const { seed, topUpFleet, topUpHospitals, describeAdded } = require('./db/seed');
 const { createContainer } = require('./container');
 const { createApp } = require('./app');
 const { attachRealtime } = require('./realtime/socketServer');
@@ -14,6 +14,8 @@ if (config.seedPassword) {
   }
   const added = describeAdded(topUpFleet(db, config.seedPassword, config.fleetPerNode));
   if (added) console.log(`Added ${added} units`);
+  const hospitals = topUpHospitals(db);
+  if (hospitals) console.log(`Added ${hospitals} hospitals`);
 }
 
 const container = createContainer({ db, config });
