@@ -11,6 +11,10 @@
   const map = new CityMap('map');
   await map.load();
 
+  // UC-8 A1: a person must act only while the incident is still waiting for a
+  // crew to accept. Once a crew accepts (En route or later) the alert is handled.
+  const needsManualAction = (incident) => incident.escalationCount >= 3 && ['Reported', 'Assigned'].includes(incident.state);
+
   function renderQueue(queue) {
     if (!queue.length) return '<p class="muted">No open incidents.</p>';
     return queue.map((item) => `
@@ -22,19 +26,51 @@
         <div class="meta">${esc(item.nodeName)} · waiting ${Api.formatSeconds(item.waitingSeconds)} · score ${item.priorityScore}</div>
         <div class="meta"><span class="state-${item.state.split(' ')[0]}">${esc(item.state)}</span>
           ${item.pendingTypes.length ? ` · needs <strong style="color:var(--orange)">${item.pendingTypes.map(esc).join(', ')}</strong>` : ''}
-          ${item.escalationCount >= 3 ? ' · <span class="badge sev-5">⚠ Manual action</span>'
+          ${needsManualAction(item) ? ' · <span class="badge sev-5">⚠ Manual action</span>'
     : item.escalationCount ? ` · <span class="badge sev-4">▲ Escalated ×${item.escalationCount}</span>` : ''}</div>
       </div>`).join('');
   }
 
+  // Units grouped by the location they are at now, with free/total per type.
+  // Click a location to list its vehicles; open groups stay open across refreshes.
+  const UNIT_TYPES = ['Ambulance', 'Fire Truck', 'Police Vehicle'];
+  const openUnitGroups = new Set();
+  $('units').addEventListener('toggle', (event) => {
+    const node = event.target.dataset && event.target.dataset.node;
+    if (!node) return;
+    if (event.target.open) openUnitGroups.add(node); else openUnitGroups.delete(node);
+  }, true);
+
+  function typeCounts(list) {
+    return UNIT_TYPES.map((type) => {
+      const ofType = list.filter((u) => u.type === type && u.enabled);
+      if (!ofType.length) return '';
+      const free = ofType.filter((u) => u.status === 'Available').length;
+      return `<span class="unit-count" title="${esc(type)}: ${free} free of ${ofType.length}">
+        <span class="dot" style="background:${CityMap.UNIT_COLORS[type]}"></span>
+        <span style="color:${free ? 'var(--teal)' : 'var(--orange)'}">${free}</span>/${ofType.length}</span>`;
+    }).join('');
+  }
+
   function renderUnits(units) {
-    return units.map((u) => `
-      <div class="unit-row">
-        <span><span class="dot" style="background:${CityMap.UNIT_COLORS[u.type]}"></span>${esc(u.name)}</span>
-        <span class="muted">${esc(u.nodeName)}</span>
-        <span style="color:${!u.enabled ? 'var(--muted)' : u.status === 'Busy' ? 'var(--orange)' : 'var(--teal)'}">
-          ${u.enabled ? esc(u.status) : 'Disabled'}</span>
-      </div>`).join('');
+    const byNode = new Map();
+    for (const u of units) {
+      if (!byNode.has(u.nodeName)) byNode.set(u.nodeName, []);
+      byNode.get(u.nodeName).push(u);
+    }
+    const groups = [...byNode].sort(([a], [b]) => a.localeCompare(b)).map(([node, list]) => `
+      <details class="unit-group" data-node="${esc(node)}" ${openUnitGroups.has(node) ? 'open' : ''}>
+        <summary class="unit-row"><span>${esc(node)}</span><span class="unit-counts">${typeCounts(list)}</span></summary>
+        ${list.map((u) => `
+          <div class="unit-row unit-detail">
+            <span><span class="dot" style="background:${CityMap.UNIT_COLORS[u.type]}"></span>${esc(u.name)}</span>
+            <span style="color:${!u.enabled ? 'var(--muted)' : u.status === 'Busy' ? 'var(--orange)' : 'var(--teal)'}">
+              ${u.enabled ? esc(u.status) : 'Disabled'}</span>
+          </div>`).join('')}
+      </details>`).join('');
+    return `<div class="unit-row unit-total"><strong>Whole city</strong><span class="unit-counts">${typeCounts(units)}</span></div>
+      <p class="muted" style="font-size:.8rem;margin:.3rem 0">Free / total at each location. Click a location to see its vehicles.</p>
+      ${groups}`;
   }
 
   function renderHospitals(hospitals) {
@@ -62,7 +98,7 @@
         ${incident.isGuest ? `<div class="meta">Reported by guest <strong>${esc(incident.guestName)}</strong> · <a href="tel:${esc(incident.guestPhone)}">${esc(incident.guestPhone)}</a></div>` : ''}
         <p style="margin:.5rem 0">${esc(incident.description)}</p>
         <div>Status: <strong class="state-${incident.state.split(' ')[0]}">${esc(incident.state)}</strong></div>
-        ${incident.escalationCount ? `<div class="meta">Escalated ${incident.escalationCount}× (severity was ${incident.initialSeverity})${incident.escalationCount >= 3 ? ' – <strong style="color:var(--red)">manual action required</strong>' : ''}</div>` : ''}
+        ${incident.escalationCount ? `<div class="meta">Escalated ${incident.escalationCount}× (severity was ${incident.initialSeverity})${needsManualAction(incident) ? ' – <strong style="color:var(--red)">manual action required</strong>' : ''}</div>` : ''}
         ${incident.deadlineAt ? `<div class="meta">Escalates in <strong data-deadline="${esc(incident.deadlineAt)}"></strong> unless accepted</div>` : ''}
         <h3 style="margin-top:.75rem">Required units</h3>
         <ul style="margin:0;padding-left:1.1rem">${incident.requirements.map((r) => `<li>${esc(r.requiredType)} – ${r.pending

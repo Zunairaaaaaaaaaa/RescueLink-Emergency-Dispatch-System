@@ -122,6 +122,14 @@ button.small { padding: .3rem .6rem; font-size: .82rem; }
 .legend { display: flex; gap: 1rem; flex-wrap: wrap; font-size: .8rem; color: var(--muted); padding: .4rem 0; }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: .3rem; }
 .unit-row { display: flex; justify-content: space-between; padding: .3rem 0; border-bottom: 1px solid var(--line); font-size: .88rem; }
+.unit-group summary { cursor: pointer; list-style: none; }
+.unit-group summary::-webkit-details-marker { display: none; }
+.unit-group summary::before { content: '▸'; color: var(--muted); margin-right: .4rem; }
+.unit-group[open] summary::before { content: '▾'; }
+.unit-group summary > span:first-child { flex: 1; }
+.unit-counts { display: flex; gap: .7rem; white-space: nowrap; }
+.unit-detail { padding-left: 1.2rem; font-size: .82rem; }
+.unit-total { font-size: .92rem; }
 .live { color: var(--teal); font-size: .8rem; }
 
 .unit-icon, .inc-icon {

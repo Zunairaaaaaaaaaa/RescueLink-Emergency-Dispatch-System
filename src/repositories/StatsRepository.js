@@ -57,7 +57,7 @@ class StatsRepository {
     return this.db.prepare(`
       SELECT COALESCE(SUM(escalationCount), 0) AS total,
              SUM(CASE WHEN escalationCount > 0 THEN 1 ELSE 0 END) AS incidents,
-             SUM(CASE WHEN escalationCount >= 3 AND state NOT IN ('Resolved','Cancelled') THEN 1 ELSE 0 END) AS manualActionOpen
+             SUM(CASE WHEN escalationCount >= 3 AND state IN ('Reported','Assigned') THEN 1 ELSE 0 END) AS manualActionOpen
       FROM incidents
     `).get();
   }
